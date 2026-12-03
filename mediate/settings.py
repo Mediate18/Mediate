@@ -32,6 +32,8 @@ ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=Csv())
 CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', cast=Csv())
 HOST_NAME = config('HOST_NAME')
 
+SCRIPT_NAME = config('SCRIPT_NAME', "")
+
 ADMINS = [
     ('Micha Hulsbosch', 'm.hulsbosch@let.ru.nl')
 ]
@@ -215,7 +217,7 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/2.0/howto/static-files/
 
-STATIC_URL = '/static/'
+STATIC_URL = 'static/' if not SCRIPT_NAME else f'{SCRIPT_NAME}/static/'
 
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, "static"),
@@ -223,8 +225,9 @@ STATICFILES_DIRS = [
 
 STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 
-LOGIN_REDIRECT_URL = '/'
-LOGOUT_REDIRECT_URL = '/'
+
+LOGIN_REDIRECT_URL = "/" if not SCRIPT_NAME else SCRIPT_NAME
+LOGOUT_REDIRECT_URL = '/' if not SCRIPT_NAME else SCRIPT_NAME
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
