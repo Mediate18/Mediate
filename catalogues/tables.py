@@ -25,6 +25,7 @@ class CollectionTable(tables.Table):
     number_of_lots = tables.Column(empty_values=(), orderable=False)
     number_of_items = tables.Column(empty_values=(), orderable=False)
     percentage_non_books = tables.Column(empty_values=(), orderable=False)
+    exclusive_persons = tables.Column(empty_values=(), orderable=False)
     related_places = tables.Column(empty_values=(), verbose_name="Related places", orderable=False)
     country = tables.Column(empty_values=(), verbose_name="Publication country", orderable=False)
 
@@ -40,9 +41,15 @@ class CollectionTable(tables.Table):
             'number_of_lots',
             'number_of_items',
             'percentage_non_books',
+            'exclusive_persons',
             'related_places',
             'country'
         ]
+
+    def __init__(self, *args, **kwargs):
+        self.exclusive_persons = kwargs.pop('exclusive_persons', None)
+        super().__init__(*args, **kwargs)
+
 
     def render_uuid(self, record, value):
         change_dataset_perm = self.request.user.has_perm('catalogues.change_dataset', record.catalogue.first().dataset)
@@ -95,6 +102,12 @@ class CollectionTable(tables.Table):
         percentage = 0.00 if not item_count else \
             round(100 * Item.objects.filter(lot__collection=record, non_book=True).count() / record.item_count(), 2)
         return "{}%".format(percentage)
+
+    def render_exclusive_persons(self, record):
+        return format_html_join("; ", '<a href="{}">{}</a>', [
+            (reverse_lazy('person_detail', args=[person['uuid']]), person['short_name'])
+            for person in self.exclusive_persons[record.pk]
+        ])
 
     def render_related_places(self, record):
         publication_place = Place.objects.filter(published_collections__collection=record).first()
