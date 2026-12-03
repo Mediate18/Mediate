@@ -26,6 +26,7 @@ class CollectionTable(tables.Table):
     number_of_items = tables.Column(empty_values=(), orderable=False)
     percentage_non_books = tables.Column(empty_values=(), orderable=False)
     exclusive_persons = tables.Column(empty_values=(), orderable=False)
+    exclusive_works = tables.Column(empty_values=(), orderable=False)
     related_places = tables.Column(empty_values=(), verbose_name="Related places", orderable=False)
     country = tables.Column(empty_values=(), verbose_name="Publication country", orderable=False)
 
@@ -42,12 +43,14 @@ class CollectionTable(tables.Table):
             'number_of_items',
             'percentage_non_books',
             'exclusive_persons',
+            'exclusive_works',
             'related_places',
             'country'
         ]
 
     def __init__(self, *args, **kwargs):
         self.exclusive_persons = kwargs.pop('exclusive_persons', None)
+        self.exclusive_works = kwargs.pop('exclusive_works', None)
         super().__init__(*args, **kwargs)
 
 
@@ -107,6 +110,12 @@ class CollectionTable(tables.Table):
         return format_html_join("; ", '<a href="{}">{}</a>', [
             (reverse_lazy('person_detail', args=[person['uuid']]), person['short_name'])
             for person in self.exclusive_persons[record.pk]
+        ])
+
+    def render_exclusive_works(self, record):
+        return format_html_join("; ", '<a href="{}">{}</a>', [
+            (reverse_lazy('work_detail', args=[work['uuid']]), work['title'])
+            for work in self.exclusive_works[record.pk]
         ])
 
     def render_related_places(self, record):

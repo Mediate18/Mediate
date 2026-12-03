@@ -29,7 +29,7 @@ from ..filters import *
 from ..models import *
 from catalogues.tools import get_datasets_for_session, get_dataset_for_anonymoususer, get_permitted_datasets_for_session
 
-from items.models import Item, Edition, Language, BookFormat
+from items.models import Item, Edition, Language, BookFormat, Work
 import json
 from collections import OrderedDict, defaultdict
 
@@ -55,7 +55,9 @@ class CollectionTableView(ListView):
         context = super(CollectionTableView, self).get_context_data(**kwargs)
         filter = CollectionFilter(self.request.GET, queryset=self.get_queryset())
 
-        table = CollectionTable(filter.qs, exclusive_persons=self.get_exclusive_persons(filter.qs))
+        table = CollectionTable(filter.qs,
+                                exclusive_persons=self.get_exclusive_persons(),
+                                exclusive_works=self.get_exclusive_works())
         django_tables2.RequestConfig(self.request, paginate={'per_page': 25}).configure(table)
 
         context['filter'] = filter
@@ -74,7 +76,7 @@ class CollectionTableView(ListView):
 
         return context
 
-    def get_exclusive_persons(self, collections: QuerySet) -> defaultdict[Any, list]:
+    def get_exclusive_persons(self) -> defaultdict[Any, list]:
         """Collect for each collection a list of persons that only appear in that collection"""
         collection = Collection.objects.filter(lot__item__personitemrelation__person=OuterRef("pk"))
         exclusive_persons_data = (
@@ -88,6 +90,19 @@ class CollectionTableView(ListView):
             exclusive_persons[person.collection_id].append({'uuid': person.uuid, 'short_name': person.short_name})
         return exclusive_persons
 
+    def get_exclusive_works(self) -> defaultdict[Any, list]:
+        """Collect for each collection a list of works that only appear in that collection"""
+        collection = Collection.objects.filter(lot__item__works__work=OuterRef("pk"))
+        exclusive_works_data = (
+            Work.objects
+            .annotate(num_collections=Count('items__item__lot__collection', distinct=True))
+            .filter(num_collections=1)
+            .annotate(collection_id=Subquery(collection.values('uuid')[:1])).distinct()
+        )
+        exclusive_works = defaultdict(list)
+        for work in exclusive_works_data:
+            exclusive_works[work.collection_id].append({'uuid': work.uuid, 'title': work.title})
+        return exclusive_works
 
 class CollectionStatisticsView(TemplateView):
     template_name = 'generic_statistics.html'
