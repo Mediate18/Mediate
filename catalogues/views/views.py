@@ -1,12 +1,15 @@
+from typing import Any
+
 from django.contrib import messages
 from django.conf import settings
+from django.db.models.query import QuerySet
 from django.utils.translation import gettext_lazy as _
 from django.utils.html import format_html, escape
 from django.views.generic.base import TemplateView
 from django.views.generic.detail import DetailView
 from django.views.generic.edit import CreateView, UpdateView, DeleteView
 from django.views.generic.list import ListView
-from django.db.models import Count, Min, Max, Q, Func, F, Value, Avg, FloatField, IntegerField, Sum
+from django.db.models import Count, Min, Max, Q, Func, F, Value, Avg, FloatField, IntegerField, Sum, OuterRef, Subquery
 from django.db.models.functions import Substr, Length
 from django.http import JsonResponse, HttpResponseRedirect, HttpResponse
 from django.shortcuts import get_object_or_404, render
@@ -26,9 +29,9 @@ from ..filters import *
 from ..models import *
 from catalogues.tools import get_datasets_for_session, get_dataset_for_anonymoususer, get_permitted_datasets_for_session
 
-from items.models import Item, Edition, Language, BookFormat
+from items.models import Item, Edition, Language, BookFormat, Work
 import json
-from collections import OrderedDict
+from collections import OrderedDict, defaultdict
 
 import django_tables2
 
@@ -52,7 +55,9 @@ class CollectionTableView(ListView):
         context = super(CollectionTableView, self).get_context_data(**kwargs)
         filter = CollectionFilter(self.request.GET, queryset=self.get_queryset())
 
-        table = CollectionTable(filter.qs)
+        table = CollectionTable(filter.qs,
+                                exclusive_persons=self.get_exclusive_persons(),
+                                exclusive_works=self.get_exclusive_works())
         django_tables2.RequestConfig(self.request, paginate={'per_page': 25}).configure(table)
 
         context['filter'] = filter
@@ -71,6 +76,33 @@ class CollectionTableView(ListView):
 
         return context
 
+    def get_exclusive_persons(self) -> defaultdict[Any, list]:
+        """Collect for each collection a list of persons that only appear in that collection"""
+        collection = Collection.objects.filter(lot__item__personitemrelation__person=OuterRef("pk"))
+        exclusive_persons_data = (
+            Person.objects
+            .annotate(num_collections=Count('personitemrelation__item__lot__collection', distinct=True))
+            .filter(num_collections=1)
+            .annotate(collection_id=Subquery(collection.values('uuid')[:1])).distinct()
+        )
+        exclusive_persons = defaultdict(list)
+        for person in exclusive_persons_data:
+            exclusive_persons[person.collection_id].append({'uuid': person.uuid, 'short_name': person.short_name})
+        return exclusive_persons
+
+    def get_exclusive_works(self) -> defaultdict[Any, list]:
+        """Collect for each collection a list of works that only appear in that collection"""
+        collection = Collection.objects.filter(lot__item__works__work=OuterRef("pk"))
+        exclusive_works_data = (
+            Work.objects
+            .annotate(num_collections=Count('items__item__lot__collection', distinct=True))
+            .filter(num_collections=1)
+            .annotate(collection_id=Subquery(collection.values('uuid')[:1])).distinct()
+        )
+        exclusive_works = defaultdict(list)
+        for work in exclusive_works_data:
+            exclusive_works[work.collection_id].append({'uuid': work.uuid, 'title': work.title})
+        return exclusive_works
 
 class CollectionStatisticsView(TemplateView):
     template_name = 'generic_statistics.html'
