@@ -453,7 +453,13 @@ class EditionPlaceForm(forms.ModelForm):
 class ItemStatedPublisherForm(forms.ModelForm):
     class Meta:
         model = Item
-        fields = ['stated_publisher']
+        fields = ['stated_publisher_fk']
+        widgets = {
+            'stated_publisher_fk': AddAnotherWidget(
+                model=Person,
+                search_fields=['short_name__icontains']
+            ),
+        }
 
 
 class ItemFormatForm(forms.ModelForm):
