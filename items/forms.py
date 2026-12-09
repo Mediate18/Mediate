@@ -460,6 +460,7 @@ class ItemStatedPublisherForm(forms.ModelForm):
                 search_fields=['short_name__icontains']
             ),
         }
+        labels = {'stated_publisher_fk': _("Stated publisher")}
 
 
 class ItemFormatForm(forms.ModelForm):
