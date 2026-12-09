@@ -1399,7 +1399,7 @@ def set_stated_publisher_for_items(request):
 
     for item in Item.objects.filter(uuid__in=request.POST.getlist('entries')):
         if 'change_dataset' in get_perms(request.user, item.lot.collection.catalogue.first().dataset):
-            item.stated_publisher = item_stated_publisher_form.cleaned_data['stated_publisher']
+            item.stated_publisher_fk = item_stated_publisher_form.cleaned_data['stated_publisher_fk']
             item.save()
         else:
             messages.add_message(request, messages.ERROR,

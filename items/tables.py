@@ -167,7 +167,7 @@ class ItemTable(AddInfoLinkMixin, tables.Table):
 
     def render_stated_edition(self, record):
         stated_place_of_publication = record.edition.place if record.edition and record.edition.place else ''
-        stated_publisher = record.stated_publisher or ''
+        stated_publisher = record.stated_publisher_fk or ''
         year = record.edition.get_year_range_str()
         year_str = f'{", " if stated_publisher and year else ""}{year}'
         colon = ': ' if stated_place_of_publication and (stated_publisher or year) else ''
