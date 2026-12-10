@@ -705,13 +705,17 @@ class ItemModelForm2(ItemModelForm):
             'index_in_lot',
             'parisian_category',
             'uncountable_book_items',
-            'stated_publisher',
+            'stated_publisher_fk',
         ]
         widgets = {
             'book_format': Select2Widget,
             'binding_material_details': Select2Widget,
             'language': Select2Widget,
             'work': Select2Widget,
+            'stated_publisher_fk': Select2Widget,
+        }
+        labels = {
+            'stated_publisher_fk': _('Stated publisher'),
         }
 
 
